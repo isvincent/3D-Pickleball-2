@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#1e3a8a"/>
+      <stop offset="1" stop-color="#0f172a"/>
+    </linearGradient>
+    <linearGradient id="pad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#38bdf8"/>
+      <stop offset="1" stop-color="#0369a1"/>
+    </linearGradient>
+    <radialGradient id="ball" cx="0.35" cy="0.32" r="0.75">
+      <stop offset="0" stop-color="#f7fee7"/>
+      <stop offset="0.5" stop-color="#bef264"/>
+      <stop offset="1" stop-color="#65a30d"/>
+    </radialGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <!-- 球場線條 -->
+  <g fill="none" stroke="#22d3ee" stroke-width="10" opacity="0.35">
+    <rect x="72" y="72" width="368" height="368" rx="24"/>
+    <line x1="72" y1="256" x2="440" y2="256"/>
+  </g>
+  <!-- 球拍 -->
+  <g transform="rotate(35 232 212)">
+    <rect x="203" y="300" width="58" height="132" rx="20" fill="#0f172a" stroke="#e2e8f0" stroke-width="8"/>
+    <rect x="140" y="84" width="184" height="236" rx="84" fill="url(#pad)" stroke="#e0f2fe" stroke-width="10"/>
+    <rect x="166" y="112" width="132" height="180" rx="62" fill="none" stroke="#ffffff" stroke-opacity="0.35" stroke-width="6"/>
+  </g>
+  <!-- 匹克球 -->
+  <circle cx="348" cy="352" r="94" fill="url(#ball)" stroke="#ecfccb" stroke-width="6"/>
+  <g fill="#3f6212" fill-opacity="0.55">
+    <circle cx="348" cy="352" r="13"/>
+    <circle cx="300" cy="320" r="11"/>
+    <circle cx="396" cy="320" r="11"/>
+    <circle cx="300" cy="390" r="11"/>
+    <circle cx="396" cy="390" r="11"/>
+    <circle cx="348" cy="290" r="10"/>
+    <circle cx="348" cy="414" r="10"/>
+    <circle cx="282" cy="356" r="9"/>
+    <circle cx="414" cy="356" r="9"/>
+  </g>
+</svg>

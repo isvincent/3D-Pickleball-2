@@ -1,0 +1,45 @@
+{
+  "id": "./",
+  "name": "匹克球 3D 互動教學館",
+  "short_name": "匹克球3D",
+  "description": "用 3D 互動球場學匹克球：球場規格、兩次彈跳、廚房區規則、雙打計分實驗室、實戰技巧與隨堂測驗。",
+  "lang": "zh-TW",
+  "dir": "ltr",
+  "start_url": "./?source=pwa",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "any",
+  "background_color": "#0f172a",
+  "theme_color": "#0f172a",
+  "categories": ["education", "sports"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "icons/favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ],
+  "shortcuts": [
+    {
+      "name": "核心規則",
+      "short_name": "規則",
+      "description": "匹克球五大核心規則",
+      "url": "./?tab=rules",
+      "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "雙打計分實驗室",
+      "short_name": "計分",
+      "description": "互動練習雙打三組數字報分",
+      "url": "./?tab=score",
+      "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "隨堂測驗",
+      "short_name": "測驗",
+      "description": "8 題匹克球規則測驗",
+      "url": "./?tab=quiz",
+      "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    }
+  ]
+}

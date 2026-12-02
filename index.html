@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>匹克球 3D 互動教學館 | Pickleball 3D Interactive Academy</title>
+  <meta name="description" content="用 3D 互動球場學匹克球：球場規格、兩次彈跳、廚房區規則、雙打計分實驗室、實戰技巧與隨堂測驗，支援手機、平板與離線使用。" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="color-scheme" content="dark light" />
+
+  <!-- PWA -->
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" href="icons/favicon.svg" type="image/svg+xml" />
+  <link rel="icon" href="icons/icon-192.png" type="image/png" sizes="192x192" />
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="匹克球3D" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+
+  <!-- Open Graph -->
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="匹克球 3D 互動教學館" />
+  <meta property="og:description" content="3D 互動球場 × 語音導覽 × 計分實驗室 × 隨堂測驗，一次學會匹克球。" />
+  <meta property="og:image" content="icons/icon-512.png" />
+
+  <!-- 字型（非阻塞載入） -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin />
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" media="print" onload="this.media='all'" />
+
+  <!-- 預先編譯的 Tailwind + 自訂樣式（取代執行期 Tailwind CDN） -->
+  <link rel="stylesheet" href="css/style.css" />
+
+  <!-- Three.js r128 + OrbitControls（Tone.js 改為首次互動時才延遲載入） -->
+  <script defer crossorigin="anonymous" src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script defer crossorigin="anonymous" src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+  <script defer src="js/app.js"></script>
+  <script defer src="js/pwa.js"></script>
+</head>
+<body class="text-slate-800">
+  <a href="#teaching-drawer" class="skip-link">跳到教學內容</a>
+
+  <!-- 載入畫面 -->
+  <div id="loader" role="status" aria-live="polite">
+    <div class="loader-logo">🏓</div>
+    <div class="font-black text-white text-lg tracking-wide">匹克球 3D 互動教學館</div>
+    <div class="loader-spinner" aria-hidden="true"></div>
+    <div id="loader-text" class="text-sky-300 text-xs">正在建置 3D 球場…</div>
+  </div>
+  <noscript>
+    <div class="fixed inset-0 z-[60] grid place-items-center bg-slate-900 text-white p-6 text-center">本網站需要啟用 JavaScript 才能顯示 3D 互動球場。</div>
+  </noscript>
+
+  <!-- 3D 畫布 -->
+  <div id="canvas-container">
+    <canvas id="three-canvas" aria-label="3D 匹克球場，可拖曳旋轉、滾輪或雙指縮放，點擊人物與儀表板查看解說"></canvas>
+  </div>
+
+  <!-- 3D 浮動標籤與彈跳標記層 -->
+  <div id="labels-layer" aria-label="3D 場景互動標籤"></div>
+
+  <!-- 頂部控制列 -->
+  <header id="app-header" class="flex flex-wrap items-center justify-between gap-2 pointer-events-none">
+    <!-- 品牌與回到全景 -->
+    <div class="order-1 flex items-center gap-2 pointer-events-auto min-w-0">
+      <div class="glass-dark text-white px-2.5 py-1.5 sm:px-3 sm:py-2 rounded-2xl flex items-center gap-2.5 min-w-0">
+        <div class="w-8 h-8 shrink-0 rounded-xl bg-gradient-to-br from-lime-400 to-emerald-500 flex items-center justify-center text-lg shadow" aria-hidden="true">🏓</div>
+        <div class="brand-text leading-tight min-w-0">
+          <h1 class="font-bold text-sm sm:text-base tracking-wide truncate">匹克球 3D 互動教學館</h1>
+          <div class="text-[10px] text-sky-300 hidden sm:block">Pickleball 3D Interactive Academy</div>
+        </div>
+      </div>
+      <button type="button" data-action="resetCamera" aria-label="回到全景視角"
+        class="tbtn bg-gradient-to-r from-amber-400 to-orange-500 hover:from-amber-300 hover:to-orange-400 active:scale-95 text-slate-950 font-bold text-xs sm:text-sm px-3 py-2 sm:px-3.5 sm:py-2.5 rounded-2xl shadow-lg flex items-center gap-1.5 transition">
+        <span aria-hidden="true">🔄</span><span class="hidden sm:inline">回到全景</span>
+      </button>
+    </div>
+
+    <!-- 鏡頭視角與光源（手機：獨立一列可橫向捲動） -->
+    <nav class="order-3 w-full lg:order-2 lg:w-auto flex items-center gap-1.5 pointer-events-auto overflow-x-auto no-scrollbar pb-0.5" aria-label="鏡頭與光源">
+      <div class="glass-dark rounded-2xl p-1 flex items-center gap-1 text-xs text-white shrink-0" role="group" aria-label="鏡頭視角">
+        <button type="button" data-cam="overview" class="tbtn px-2.5 py-1.5 rounded-xl hover:bg-white/15 transition whitespace-nowrap">🏟️ 全景</button>
+        <button type="button" data-cam="kitchen" class="tbtn px-2.5 py-1.5 rounded-xl hover:bg-white/15 transition whitespace-nowrap">🟦 廚房區</button>
+        <button type="button" data-cam="serve" class="tbtn px-2.5 py-1.5 rounded-xl hover:bg-white/15 transition whitespace-nowrap">🎾 底線發球</button>
+        <button type="button" data-cam="referee" class="tbtn px-2.5 py-1.5 rounded-xl hover:bg-white/15 transition whitespace-nowrap">⚖️ 裁判計分板</button>
+        <button type="button" data-cam="top" class="tbtn px-2.5 py-1.5 rounded-xl hover:bg-white/15 transition whitespace-nowrap">🛰️ 高空俯視</button>
+      </div>
+      <div class="glass-dark rounded-2xl p-1 flex items-center gap-1 text-xs text-white shrink-0" role="group" aria-label="光源氛圍">
+        <button type="button" id="env-day" data-light="day" aria-pressed="true" class="tbtn px-2.5 py-1.5 rounded-xl hover:bg-white/15 transition whitespace-nowrap">☀️ 日間</button>
+        <button type="button" id="env-sunset" data-light="sunset" aria-pressed="false" class="tbtn px-2.5 py-1.5 rounded-xl hover:bg-white/15 transition whitespace-nowrap">🌇 黃昏</button>
+        <button type="button" id="env-night" data-light="night" aria-pressed="false" class="tbtn px-2.5 py-1.5 rounded-xl hover:bg-white/15 transition whitespace-nowrap">🌙 夜間</button>
+      </div>
+    </nav>
+
+    <!-- 音效、語音、安裝與教學面板 -->
+    <div class="order-2 lg:order-3 flex items-center gap-1.5 pointer-events-auto">
+      <button type="button" id="btn-sfx" data-action="toggleSfx" aria-pressed="true" aria-label="音效開關"
+        class="tbtn glass-dark text-white hover:bg-slate-800 px-3 py-2 rounded-2xl text-xs font-bold flex items-center gap-1 transition">
+        <span id="sfx-icon" aria-hidden="true">🔊</span><span class="hidden md:inline">音效</span>
+      </button>
+
+      <div id="tts-group" class="glass-dark text-white rounded-2xl p-1 flex items-center gap-1 text-xs">
+        <button type="button" id="btn-tts" data-action="toggleTts" aria-pressed="true" aria-label="語音導覽開關"
+          class="tbtn px-2.5 py-1.5 rounded-xl bg-emerald-600 font-bold flex items-center gap-1 transition">
+          <span id="tts-icon" aria-hidden="true">🗣️</span><span class="hidden md:inline">語音</span>
+        </button>
+        <button type="button" id="btn-rate" data-action="cycleSpeechRate" aria-label="切換語速"
+          class="tbtn px-2 py-1.5 rounded-xl hover:bg-white/15 font-mono text-[11px] text-sky-300">1.0x</button>
+      </div>
+
+      <button type="button" id="btn-install" aria-label="安裝 App"
+        class="hidden tbtn glass-dark text-white hover:bg-slate-800 px-3 py-2 rounded-2xl text-xs font-bold items-center gap-1 transition">
+        <span aria-hidden="true">📲</span><span class="hidden md:inline">安裝</span>
+      </button>
+
+      <button type="button" id="btn-toggle-drawer" data-action="toggleDrawer" aria-controls="teaching-drawer" aria-expanded="true"
+        class="tbtn bg-sky-500 hover:bg-sky-400 active:scale-95 text-white font-bold px-3 py-2 sm:px-3.5 rounded-2xl text-xs sm:text-sm shadow-lg flex items-center gap-1.5 transition">
+        <span aria-hidden="true">📘</span><span id="drawer-btn-text">收合教學</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- 左側：3D 動態演示（手機可收合） -->
+  <aside id="demo-panel" aria-label="3D 動態演示">
+    <div class="glass-dark text-white rounded-2xl p-2.5">
+      <button type="button" id="demo-toggle" data-action="toggleDemoPanel" aria-expanded="true" aria-controls="demo-body"
+        class="w-full text-[11px] font-bold text-sky-300 uppercase tracking-wider flex items-center justify-between gap-2">
+        <span>🎬 3D 動態演示</span>
+        <span class="flex items-center gap-1.5">
+          <span id="demo-status-dot" class="w-2 h-2 rounded-full bg-slate-500" aria-hidden="true"></span>
+          <span class="demo-chev text-slate-300" aria-hidden="true">▾</span>
+        </span>
+      </button>
+      <div id="demo-body" class="space-y-1.5 mt-1.5">
+        <button type="button" data-demo="twoBounce" class="w-full text-left text-xs px-2.5 py-2 rounded-xl bg-white/10 hover:bg-sky-500/80 transition flex items-center gap-1.5">
+          <span aria-hidden="true">✌️</span><span>兩次彈跳規則</span>
+        </button>
+        <button type="button" data-demo="dink" class="w-full text-left text-xs px-2.5 py-2 rounded-xl bg-white/10 hover:bg-teal-500/80 transition flex items-center gap-1.5">
+          <span aria-hidden="true">🪶</span><span>廚房區丁克對拉</span>
+        </button>
+        <button type="button" data-demo="thirdShot" class="w-full text-left text-xs px-2.5 py-2 rounded-xl bg-white/10 hover:bg-amber-500/80 transition flex items-center gap-1.5">
+          <span aria-hidden="true">🎯</span><span>第三拍輕吊</span>
+        </button>
+        <button type="button" id="btn-machine" data-action="toggleBallMachine" aria-pressed="false" class="w-full text-left text-xs px-2.5 py-2 rounded-xl bg-white/10 hover:bg-rose-500/80 transition flex items-center justify-between">
+          <span class="flex items-center gap-1.5"><span aria-hidden="true">🤖</span><span>發球機訓練</span></span>
+          <span id="machine-badge" class="text-[10px] px-1.5 py-0.5 rounded bg-slate-700 text-slate-300">OFF</span>
+        </button>
+        <button type="button" data-action="stopAllDemos" class="w-full text-center text-[11px] py-1.5 rounded-lg bg-slate-700/70 hover:bg-slate-600 text-slate-200 transition">
+          ⏹ 停止演示
+        </button>
+      </div>
+    </div>
+
+    <div class="tips-card glass-dark text-slate-300 rounded-2xl p-2.5 text-[11px] leading-relaxed mt-2">
+      <div class="font-bold text-white mb-1">💡 3D 互動提示</div>
+      <div>• 拖曳旋轉 / 滾輪縮放 / 右鍵平移</div>
+      <div>• 點擊人物、儀表板看詳解</div>
+      <div>• 手機：單指旋轉、雙指縮放</div>
+      <div>• <kbd class="kbd">Esc</kbd> 關閉資訊卡</div>
+    </div>
+  </aside>
+
+  <!-- 語音字幕列 -->
+  <div id="speech-bar" class="hidden" role="status" aria-live="polite">
+    <div class="glass-dark text-white rounded-2xl px-4 py-3 flex items-center gap-3 shadow-2xl border border-sky-400/40">
+      <div class="flex items-center gap-1 h-5 shrink-0" aria-hidden="true">
+        <div class="wave-bar"></div><div class="wave-bar"></div><div class="wave-bar"></div><div class="wave-bar"></div><div class="wave-bar"></div>
+      </div>
+      <div class="flex-1 min-w-0">
+        <div class="text-[10px] text-sky-300 font-bold tracking-wider">語音導覽播放中</div>
+        <div id="speech-subtitle" class="text-xs sm:text-sm text-white line-clamp-2 leading-snug"></div>
+      </div>
+      <button type="button" data-action="stopSpeech" class="shrink-0 bg-rose-500 hover:bg-rose-400 text-white text-xs font-bold px-3 py-1.5 rounded-xl transition">⏹ 停止</button>
+    </div>
+  </div>
+
+  <!-- 角色/物件資訊卡 -->
+  <div id="focus-card" class="hidden" role="dialog" aria-modal="false" aria-labelledby="focus-title">
+    <div class="glass-panel rounded-2xl p-4 border-l-4 border-sky-500">
+      <div class="flex items-start justify-between gap-2">
+        <div class="min-w-0">
+          <span id="focus-badge" class="inline-block text-[10px] font-bold px-2 py-0.5 rounded-full bg-sky-100 text-sky-700 mb-1">互動角色</span>
+          <h3 id="focus-title" class="font-black text-base text-slate-900"></h3>
+        </div>
+        <button type="button" data-action="closeFocusCard" aria-label="關閉資訊卡" class="text-slate-400 hover:text-slate-700 text-lg leading-none p-1">✕</button>
+      </div>
+      <p id="focus-desc" class="text-xs sm:text-sm text-slate-700 mt-2 leading-relaxed max-h-40 overflow-y-auto custom-scroll"></p>
+      <div id="focus-actions" class="mt-3 flex flex-wrap gap-2"></div>
+    </div>
+  </div>
+
+  <!-- 提示訊息（PWA 更新、離線狀態等） -->
+  <div id="toast-host" aria-live="polite"></div>
+
+  <!-- 教學面板（桌機：右側欄／手機：底部抽屜） -->
+  <aside id="teaching-drawer" class="glass-panel flex flex-col overflow-hidden" aria-label="匹克球教學面板">
+    <button type="button" class="sheet-handle" data-action="toggleDrawer" aria-label="收合教學面板"><span></span></button>
+
+    <!-- 分頁導覽列 -->
+    <div class="bg-slate-900 text-white px-2 pt-2 pb-1.5 flex items-center gap-1 overflow-x-auto no-scrollbar shrink-0" role="tablist" aria-label="教學單元">
+      <button type="button" role="tab" data-tab="court" id="tab-btn-court" aria-controls="tab-court" aria-selected="true" class="tab-btn px-3 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition">🏟️ 球場裝備</button>
+      <button type="button" role="tab" data-tab="rules" id="tab-btn-rules" aria-controls="tab-rules" aria-selected="false" tabindex="-1" class="tab-btn px-3 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition">📜 核心規則</button>
+      <button type="button" role="tab" data-tab="score" id="tab-btn-score" aria-controls="tab-score" aria-selected="false" tabindex="-1" class="tab-btn px-3 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition">🔢 計分實驗室</button>
+      <button type="button" role="tab" data-tab="skills" id="tab-btn-skills" aria-controls="tab-skills" aria-selected="false" tabindex="-1" class="tab-btn px-3 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition">🏓 實戰技巧</button>
+      <button type="button" role="tab" data-tab="quiz" id="tab-btn-quiz" aria-controls="tab-quiz" aria-selected="false" tabindex="-1" class="tab-btn px-3 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition">📝 隨堂測驗</button>
+    </div>
+
+    <!-- 分頁內容 -->
+    <div id="drawer-content" class="flex-1 overflow-y-auto overscroll-contain p-4 custom-scroll text-sm select-text">
+
+      <!-- 分頁 1：球場與裝備 -->
+      <section id="tab-court" role="tabpanel" aria-labelledby="tab-btn-court" class="tab-pane space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <h2 class="font-black text-base text-slate-900">標準匹克球場與裝備規格</h2>
+          <button type="button" data-speak="歡迎來到球場與裝備單元。標準匹克球場長 44 英尺、寬 20 英尺，面積大約只有網球場的四分之一，非常適合全年齡層運動。點擊下方卡片可以高亮 3D 球場對應區域喔！" class="shrink-0 text-xs bg-sky-100 hover:bg-sky-200 text-sky-700 font-bold px-2.5 py-1 rounded-lg">🔊 朗讀</button>
+        </div>
+        <p class="text-xs text-slate-600">點擊下方各項目，將自動高亮 3D 球場對應區域並移動鏡頭解說：</p>
+
+        <button type="button" data-highlight="court" class="info-card bg-blue-50 hover:bg-blue-100 border-blue-200">
+          <span class="font-bold text-blue-900 flex justify-between gap-2">
+            <span>📏 球場總尺寸（單雙打共用）</span>
+            <span class="shrink-0 text-xs bg-blue-600 text-white px-2 py-0.5 rounded-full">44ft × 20ft</span>
+          </span>
+          <span class="block text-xs text-slate-700 mt-1">長 <b>44 英尺（13.41 公尺）</b>、寬 <b>20 英尺（6.10 公尺）</b>，與羽球雙打場地大小相同。所有界線寬度為 2 英吋（5.08 公分）。</span>
+        </button>
+
+        <button type="button" data-highlight="kitchen" class="info-card bg-cyan-50 hover:bg-cyan-100 border-cyan-200">
+          <span class="font-bold text-cyan-900 flex justify-between gap-2">
+            <span>🟦 非截擊區（NVZ / 廚房區 Kitchen）</span>
+            <span class="shrink-0 text-xs bg-cyan-600 text-white px-2 py-0.5 rounded-full">7ft (2.13m)</span>
+          </span>
+          <span class="block text-xs text-slate-700 mt-1">球網兩側各延伸 <b>7 英尺（2.13 公尺）</b> 的區域，包含「非截擊線（廚房線）」本身。在此區域內禁止未落地直接空中截擊，避免網前強力扣殺。</span>
+        </button>
+
+        <button type="button" data-highlight="net" class="info-card bg-amber-50 hover:bg-amber-100 border-amber-200">
+          <span class="font-bold text-amber-900 flex justify-between gap-2">
+            <span>🥅 球網高度差設計</span>
+            <span class="shrink-0 text-xs bg-amber-600 text-white px-2 py-0.5 rounded-full">兩側 36" / 中央 34"</span>
+          </span>
+          <span class="block text-xs text-slate-700 mt-1">兩側網柱高 <b>36 英吋（91.4 公分）</b>，中央拉帶下拉至 <b>34 英吋（86.4 公分）</b>。中央較低 2 英吋是為了鼓勵球友多往中路進攻並增加對拉回合。</span>
+        </button>
+
+        <button type="button" data-highlight="serveZone" class="info-card bg-emerald-50 hover:bg-emerald-100 border-emerald-200">
+          <span class="font-bold text-emerald-900 flex justify-between gap-2">
+            <span>🎯 左右發球區（Service Courts）</span>
+            <span class="shrink-0 text-xs bg-emerald-600 text-white px-2 py-0.5 rounded-full">15ft × 10ft</span>
+          </span>
+          <span class="block text-xs text-slate-700 mt-1">由底線、邊線、發球中線與廚房線圍成。發球必須斜線越過網並落入對方對角發球區，壓到廚房線即算發球失誤！</span>
+        </button>
+
+        <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-2">
+          <div class="font-bold text-slate-900">🏓 球拍與匹克球規格比較</div>
+          <div class="text-xs text-slate-700">
+            <b>• 球拍（Paddle）：</b>實心板面（碳纖維、玻璃纖維或複合材質，內部蜂巢結構），長度與寬度總和不得超過 <b>24 英吋（60.96 公分）</b>，單邊長不超過 17 英吋。
+          </div>
+          <div class="grid grid-cols-1 min-[380px]:grid-cols-2 gap-2 pt-1 text-xs">
+            <div class="bg-white p-2.5 rounded-xl border border-slate-200">
+              <div class="font-bold text-indigo-700">🏠 室內球（26 孔）</div>
+              <p class="text-slate-600 mt-1">孔洞較大、材質較軟、重量較輕，球速較慢且更容易控制旋轉。</p>
+            </div>
+            <div class="bg-white p-2.5 rounded-xl border border-slate-200">
+              <div class="font-bold text-orange-600">☀️ 室外球（40 孔）</div>
+              <p class="text-slate-600 mt-1">孔洞較小且多、材質較硬厚、抗風性佳，球速較快、彈跳清脆。</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 分頁 2：核心規則 -->
+      <section id="tab-rules" role="tabpanel" aria-labelledby="tab-btn-rules" class="tab-pane hidden space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <h2 class="font-black text-base text-slate-900">匹克球五大核心規則</h2>
+          <button type="button" data-speak="匹克球有五大核心規則：低手發球、兩次彈跳規則、非截擊區廚房規定、壓線判定，以及常見失誤違例。每條規則都可以點擊示範或語音講解！" class="shrink-0 text-xs bg-sky-100 hover:bg-sky-200 text-sky-700 font-bold px-2.5 py-1 rounded-lg">🔊 朗讀</button>
+        </div>
+
+        <article class="rule-card">
+          <h3 class="font-bold text-slate-900">1️⃣ 低手發球規範（Underhand Serve）</h3>
+          <p class="text-xs text-slate-600 leading-relaxed">
+            發球必須站在底線後方、以<b>低手由下往上</b>斜線發球。直接凌空發球時需符合三條件：(1) 揮拍軌跡向上、(2) 擊球點低於腰部（肚臍以下）、(3) 拍頭最高點不可高於手腕。也允許「落地發球（Drop Serve）」，讓球自然垂直落下彈地一次後再擊球。
+          </p>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" data-cam="serve" data-player="yu" data-speak="低手發球時，雙腳必須在底線後方，採用由下往上的揮拍軌跡，擊球點必須在腰部以下，且球拍拍頭不可高於手腕。發球必須斜線越過網，落入對角發球區內。" class="text-xs bg-sky-500 hover:bg-sky-600 text-white font-bold px-2.5 py-1.5 rounded-xl">🔊 語音＋視角</button>
+          </div>
+        </article>
+
+        <article class="rule-card">
+          <h3 class="font-bold text-slate-900">2️⃣ 兩次彈跳規則（Two-Bounce Rule）</h3>
+          <p class="text-xs text-slate-600 leading-relaxed">
+            匹克球最具特色的規則！發球過網後，<b>接發球方必須等球落地彈跳一次（第1彈）</b>才能回擊；接著<b>發球方也必須等回擊球落地彈跳一次（第2彈）</b>才能回擊。完成這兩次彈跳後，雙方才可以在空中直接截擊（Volley）或等落地再打。
+          </p>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" data-demo="twoBounce" class="text-xs bg-emerald-500 hover:bg-emerald-600 text-white font-bold px-2.5 py-1.5 rounded-xl">▶️ 3D 動畫示範</button>
+          </div>
+        </article>
+
+        <article class="rule-card">
+          <h3 class="font-bold text-slate-900">3️⃣ 非截擊區（廚房區）與慣性踩線</h3>
+          <p class="text-xs text-slate-600 leading-relaxed">
+            選手隨時可以走進廚房區打「已經落地彈跳過」的球；但<b>絕不可在雙腳（或身體衣物）接觸廚房區或廚房線時進行空中截擊</b>。特別注意<b>慣性踩線犯規（Momentum Fault）</b>：即使你在廚房線外完成空中截擊，若擊球後因身體慣性往前跨進廚房區或踩到線，即使球已成死球，依然算犯規失分！
+          </p>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" data-highlight="kitchen" data-demo="dink" class="text-xs bg-cyan-600 hover:bg-cyan-700 text-white font-bold px-2.5 py-1.5 rounded-xl">▶️ 廚房區示範</button>
+            <button type="button" data-speak="非截擊區俗稱廚房區，包含廚房線在內。只要球還沒落地，選手的腳就不能踩在廚房區內截擊。而且就算在線外截擊，擊球後如果因為身體慣性踩進廚房區，也算慣性踩線犯規喔！" class="text-xs bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold px-2.5 py-1.5 rounded-xl">🔊 語音講解</button>
+          </div>
+        </article>
+
+        <article class="rule-card">
+          <h3 class="font-bold text-slate-900">4️⃣ 界線壓線判定</h3>
+          <p class="text-xs text-slate-600 leading-relaxed">
+            比賽進行中，只要球壓到任何邊線、底線或中線，一律判定為<b>界內好球（IN）</b>。<b>唯一例外是發球時壓到「非截擊線（廚房線）」</b>，因為廚房線屬於廚房區的一部分，發球壓到廚房線會直接判定為發球失誤（FAULT）！
+          </p>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" data-speak="比賽中球壓到邊線或底線都算界內好球。唯一的例外是發球時，如果球壓到對方的廚房線，因為廚房線屬於非截擊區，會直接判定為發球失誤。" class="text-xs bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold px-2.5 py-1.5 rounded-xl">🔊 語音講解</button>
+          </div>
+        </article>
+
+        <article class="rule-card">
+          <h3 class="font-bold text-slate-900">5️⃣ 常見失誤與違例（Faults）</h3>
+          <ul class="text-xs text-slate-600 list-disc pl-4 space-y-1">
+            <li>球落地彈跳兩次才擊球（Double Bounce）。</li>
+            <li>球出界、掛網或從網下/網柱間穿過。</li>
+            <li>擊球時身體、球拍或衣物觸碰到球網或網柱。</li>
+            <li>單一揮拍動作外的不自然連擊（Double Hit）。</li>
+          </ul>
+        </article>
+      </section>
+
+      <!-- 分頁 3：雙打計分實驗室 -->
+      <section id="tab-score" role="tabpanel" aria-labelledby="tab-btn-score" class="tab-pane hidden space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <h2 class="font-black text-base text-slate-900">🔢 雙打計分實驗室</h2>
+          <button type="button" data-cam="referee" class="shrink-0 text-xs bg-amber-100 hover:bg-amber-200 text-amber-800 font-bold px-2.5 py-1 rounded-lg">👀 看 3D 計分板</button>
+        </div>
+
+        <div class="bg-slate-900 text-white rounded-2xl p-4 text-center space-y-2 shadow-inner">
+          <div class="text-[11px] text-sky-300 font-bold tracking-wider">目前標準報分（發球方 - 接發方 - 發球序）</div>
+          <div id="sim-score-display" class="text-4xl font-black tracking-widest text-lime-400 font-mono" aria-live="polite">0 - 0 - 2</div>
+          <div class="flex flex-wrap justify-center gap-2 sm:gap-4 text-xs pt-1">
+            <span id="sim-team-a" class="px-2.5 py-1 rounded-lg bg-sky-600 font-bold">我方(藍隊)：0 分 [發球]</span>
+            <span id="sim-team-b" class="px-2.5 py-1 rounded-lg bg-slate-700 text-slate-300">對方(紅隊)：0 分</span>
+          </div>
+          <div id="sim-pos-hint" class="text-xs text-amber-300 pt-1">📍 發球站位：偶數分（0分）→ 由【右側發球區】發球</div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2">
+          <button type="button" data-action="simScorePoint" class="bg-emerald-500 hover:bg-emerald-600 active:scale-95 text-white font-bold py-2.5 px-3 rounded-xl text-xs shadow transition">
+            ✅ 發球方得分<br><span class="font-normal text-[10px] opacity-90">（加1分並左右換位）</span>
+          </button>
+          <button type="button" data-action="simServeFault" class="bg-rose-500 hover:bg-rose-600 active:scale-95 text-white font-bold py-2.5 px-3 rounded-xl text-xs shadow transition">
+            ❌ 發球方失誤<br><span class="font-normal text-[10px] opacity-90">（換2號發球手或換邊發球）</span>
+          </button>
+        </div>
+        <button type="button" data-action="simResetGame" class="w-full bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold py-2 rounded-xl text-xs transition">
+          🔄 重置比賽（回到 0-0-2）
+        </button>
+
+        <div class="p-3 rounded-2xl bg-sky-50 border border-sky-200">
+          <div class="text-xs font-bold text-sky-900 mb-1">🎙️ 裁判即時解析：</div>
+          <div id="sim-log" class="text-xs text-slate-700 leading-relaxed" aria-live="polite">
+            開局固定從「0-0-2」開始！為平衡先發優勢，開局第一隊只有 1 次發球機會（直接視為 2 號發球手），只要失誤就直接換邊發球（Side-Out）。
+          </div>
+        </div>
+
+        <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200 text-xs text-slate-600 space-y-1">
+          <div class="font-bold text-slate-800">💡 雙打計分口訣：</div>
+          <div>• <b>只有發球方能得分</b>，先得 11 分且領先 2 分獲勝。</div>
+          <div>• 三組數字依序為：<b>發球方分數 - 接發方分數 - 發球序（1或2）</b>。</div>
+          <div>• 發球方得分時，發球方兩人<b>左右互換站位</b>，由同一人繼續發球。</div>
+        </div>
+      </section>
+
+      <!-- 分頁 4：實戰技巧 -->
+      <section id="tab-skills" role="tabpanel" aria-labelledby="tab-btn-skills" class="tab-pane hidden space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <h2 class="font-black text-base text-slate-900">🏓 實戰技巧與進階戰術</h2>
+          <button type="button" data-speak="實戰技巧包含大陸式握拍、廚房區丁克球、第三拍輕吊、空中截擊，以及高階的繞柱擊球 ATP 與跨區截擊 Erne。" class="shrink-0 text-xs bg-sky-100 hover:bg-sky-200 text-sky-700 font-bold px-2.5 py-1 rounded-lg">🔊 朗讀</button>
+        </div>
+
+        <article class="p-3 rounded-2xl bg-white border border-slate-200 space-y-1">
+          <h3 class="font-bold text-slate-900">✊ 大陸式握拍（Continental Grip）</h3>
+          <p class="text-xs text-slate-600">就像「拿鐵鎚」或「握手」的自然握法，虎口對準拍柄頂端斜面。好處是正反拍與網前截擊切換極快，無需頻繁換握。</p>
+        </article>
+
+        <article class="p-3 rounded-2xl bg-white border border-slate-200 space-y-1.5">
+          <div class="flex justify-between items-center gap-2">
+            <h3 class="font-bold text-slate-900">🪶 丁克球（Dink）</h3>
+            <button type="button" data-demo="dink" class="shrink-0 text-[11px] bg-teal-500 hover:bg-teal-600 text-white px-2 py-0.5 rounded-lg">▶️ 看示範</button>
+          </div>
+          <p class="text-xs text-slate-600">站在廚房線後方，用肩膀帶動柔和上推，讓球貼網低弧度落入對手廚房區。目的是迫使對手由下往上打、無法扣殺，等待對手回球過高再一擊致命。</p>
+        </article>
+
+        <article class="p-3 rounded-2xl bg-white border border-slate-200 space-y-1.5">
+          <div class="flex justify-between items-center gap-2">
+            <h3 class="font-bold text-slate-900">🎯 第三拍輕吊（Third Shot Drop）</h3>
+            <button type="button" data-demo="thirdShot" class="shrink-0 text-[11px] bg-amber-500 hover:bg-amber-600 text-white px-2 py-0.5 rounded-lg">▶️ 看示範</button>
+          </div>
+          <p class="text-xs text-slate-600">發球方在完成兩次彈跳後的關鍵「第三拍」！從底線打出一記高弧軟球精準落入對手廚房區，趁對手必須等球落地輕推的空檔，發球方全速前進網前搶佔廚房線優勢。</p>
+        </article>
+
+        <article class="p-3 rounded-2xl bg-white border border-slate-200 space-y-1">
+          <h3 class="font-bold text-slate-900">⚡ 空中截擊（Volley）</h3>
+          <p class="text-xs text-slate-600">在廚房線外直接攔截未落地的球。動作要領是「短揮拍、拍面置於胸前」，利用擋球與借力壓低球路，切忌大幅度後拉揮拍。</p>
+        </article>
+
+        <article class="p-3 rounded-2xl bg-indigo-50 border border-indigo-200 space-y-1.5">
+          <h3 class="font-bold text-indigo-900">🌟 高階神技：ATP 與 Erne</h3>
+          <p class="text-xs text-slate-700"><b>• ATP（Around The Post 繞柱擊球）：</b>當對手打出大角度斜線球跑出邊線外，你可以從球網柱外側直接回擊過網（球高度甚至可低於球網），只要落入界內即為合法好球！</p>
+          <p class="text-xs text-slate-700"><b>• Erne（跨區截擊）：</b>從邊線外繞過廚房區、雙腳踩在邊線外地面（或凌空跳躍越過廚房區落地於界外）進行超近距離網前截擊，只要完全不碰觸廚房區即合法。</p>
+        </article>
+      </section>
+
+      <!-- 分頁 5：隨堂測驗 -->
+      <section id="tab-quiz" role="tabpanel" aria-labelledby="tab-btn-quiz" class="tab-pane hidden space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <h2 class="font-black text-base text-slate-900">📝 匹克球規則隨堂測驗</h2>
+          <span id="quiz-progress" class="shrink-0 text-xs font-bold bg-sky-100 text-sky-700 px-2.5 py-1 rounded-full">第 1 / 8 題</span>
+        </div>
+        <div class="w-full bg-slate-200 h-2 rounded-full overflow-hidden" role="progressbar" aria-label="測驗進度" aria-valuemin="0" aria-valuemax="100">
+          <div id="quiz-bar" class="bg-gradient-to-r from-sky-500 to-emerald-500 h-full transition-all duration-300" style="width: 0%"></div>
+        </div>
+        <div id="quiz-container" class="space-y-3"></div>
+      </section>
+    </div>
+  </aside>
+</body>
+</html>

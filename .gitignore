@@ -1,0 +1,18 @@
+# 相依套件（Tailwind CLI，只在重新編譯 CSS 時需要）
+node_modules/
+
+# 本機工具設定
+.claude/
+.vscode/
+.idea/
+
+# 系統檔
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# 記錄檔
+npm-debug.log*
+
+# 重構前的單檔原始版本（已拆分為 index.html + css/ + js/）
+3D匹克球互動教學2.html

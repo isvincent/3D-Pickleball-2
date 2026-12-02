@@ -1,0 +1,16 @@
+{
+  "name": "pickleball-3d-academy",
+  "version": "1.0.0",
+  "private": true,
+  "description": "匹克球 3D 互動教學館：Three.js 互動球場、語音導覽、雙打計分實驗室與隨堂測驗（RWD + PWA）",
+  "scripts": {
+    "build:css": "tailwindcss -i ./src/input.css -o ./css/style.css --minify",
+    "watch:css": "tailwindcss -i ./src/input.css -o ./css/style.css --watch",
+    "build": "npm run build:css",
+    "start": "npx --yes http-server . -p 8080 -c-1"
+  },
+  "devDependencies": {
+    "tailwindcss": "3.4.17"
+  },
+  "license": "MIT"
+}
